@@ -1,0 +1,29 @@
+# Dependencies & virtual environments
+node_modules/
+backend/.venv/
+.venv/
+.tools/
+__pycache__/
+*.py[cod]
+
+# Secrets & local env
+.env
+frontend/.env
+backend/.env
+
+# Generated local database & build outputs
+backend/joraat_chifae.db
+frontend/dist/
+*.log
+
+# Local drafts, internal audit, scripts & raw folders
+joraat-chifae-main/
+database/
+AUDIT_JORAAT_CHIFAE.md
+SCRIPT_ORAL_SALMA_HIBA.html
+lancer_lien_public.ps1
+*.pptx
+
+# OS files
+.DS_Store
+Thumbs.db
