@@ -23,6 +23,37 @@ Plateforme intelligente d'orientation sanitaire en temps réel et d'intelligence
 
 ---
 
+## Méthodologie, Indicateurs, Limites & Gouvernance (Transparence HCP)
+
+### 1. Routage estimé & Coefficients de détour topographique
+Les distances et temps de trajet affichés par le PoC reposent sur la formule géodésique de **Haversine** ajustée par un facteur de sinuosité routière $k$ et une vitesse moyenne $v$ selon le relief de la province (`backend/app/main.py`) :
+- **Provinces montagneuses du Rif** (*Chefchaouen, Al Hoceima, Ouezzane*) : $k = 1,38$ et $v = 42\text{ km/h}$.
+- **Provinces littorales et urbaines** (*Tanger-Assilah, M'diq-Fnideq, Tétouan, Larache, Fahs-Anjra*) : $k = 1,26$ et $v = 54\text{ km/h}$.
+
+$$d_{\text{route}} = d_{\text{Haversine}} \times k \quad ; \quad t_{\text{min}} = \frac{d_{\text{route}}}{v} \times 60$$
+
+### 2. Calcul du RAI & Cas de Larache (`31 min`)
+- **Indice d'Accessibilité Rurale (RAI) :** les scores RAI provinciaux et temps d'accès moyens de `territorial_stats` sont des estimations calibrées à l'échelle provinciale croisant RGPH 2024, part rurale et maillage des 323 ESS (en attendant un routage réel OSRM par commune et par douar).
+- **RAI régional pondéré (`73,2 %`) :** moyenne des 8 scores RAI provinciaux pondérée par la population totale RGPH 2024 de chaque province.
+- **Classification du déficit (`desert_risk`) :** définie par les seuils du score RAI (`backend/app/main.py`) :
+  - `Faible` : $\text{RAI} \ge 80\,\%$ (*Tanger-Assilah 91,4 %, M'diq-Fnideq 88,2 %*)
+  - `Modéré` : $65\,\% \le \text{RAI} < 80\,\%$ (*Tétouan 76,5 %, Larache 66,8 %*)
+  - `Élevé` : $54\,\% \le \text{RAI} < 65\,\%$ (*Fahs-Anjra 58,4 %*, 96,3 % rurale)
+  - `Critique` : $\text{RAI} < 54\,\%$ (*Ouezzane 49,6 %, Al Hoceima 46,8 %, Chefchaouen 44,2 %*)
+- **Pourquoi Larache (`31 min`) n'est pas classée « désert médical prioritaire » ?** Bien que Larache dépasse d'une minute le seuil indicatif de `30 min`, son `RAI` (`66,8 %`), sa part urbaine (`54,0 %`) et sa dotation hospitalière (`CHP Lalla Meryem` + `HP Ksar El Kébir`) la placent dans la classe **`Modéré`** (zone de vigilance). Cela illustre justement la limite d'une moyenne provinciale : certaines communes rurales de Larache restent enclavées et justifient la descente à l'échelle communale.
+
+### 3. Score composite ODD 3.8
+$$\text{ODD 3.8} = 0,60 \times \text{Taux de services disponibles} + 0,40 \times \text{TFE Équipements}$$
+*(Pondération 60/40 indicative dans le PoC ; des tests de sensibilité sont prévus en Phase 2.)*
+
+### 4. Limites assumées du PoC & Gouvernance cible
+- **Temps d'accès estimés (non mesurés) :** Haversine × $k$ à valider sur 30 à 50 trajets réels via **OSRM**.
+- **Statuts hospitaliers simulés :** déclarations de démonstration en base SQLite (sans authentification RBAC/JWT ni expiration automatique à ce stade).
+- **Gouvernance des réclamations (prévention des conflits d'intérêts) :** dans le PoC, l'interface Staff illustre le suivi des signalements ; en production, un établissement **ne doit pas arbitrer ses propres réclamations**. Le circuit cible prévoit une remontée en **3 niveaux** : *notification à l'établissement → traitement par la Délégation provinciale du MSPS → escalade et audit par la Direction Régionale de la Santé*.
+- **Perspectives territoriales :** descente à l'échelle des **88 communes (dont 81 rurales)** des 4 provinces prioritaires (RGPH 2024 : `1 159 606` hab., dont `879 708` ruraux = `63,2 %` des ruraux de TTA), puis aux **3 017 douars** de la région avec routage OSRM, conformité **CNDP** et intégration de l'API officielle du MSPS.
+
+---
+
 ## Stack Technique
 - **Backend :** Python 3, FastAPI, SQLite (8 tables relationnelles, auto-seed au démarrage).
 - **Frontend :** React 18, TypeScript, Vite, Tailwind CSS, Leaflet (Stadia Maps + fallback CartoDB/OSM), Recharts.
